@@ -1,9 +1,9 @@
 @if (page) {
   <div class="container">
-    <button (click)="pageChange.emit(page.previous)" [disabled]="!page.previous">&lsaquo;</button>
+    <button (click)="pageChange.emit(page.previous!)" [disabled]="!page.previous">&lsaquo;</button>
     <span>
       {{ page.count }} results
     </span>
-    <button (click)="pageChange.emit(page.next)" [disabled]="!page.next">&rsaquo;</button>
+    <button (click)="pageChange.emit(page.next!)" [disabled]="!page.next">&rsaquo;</button>
   </div>
 }
