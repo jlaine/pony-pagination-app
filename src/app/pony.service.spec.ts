@@ -1,8 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
+import { provideHttpClient } from '@angular/common/http';
 
-import { PonyService } from './pony.service';
+import { Page } from './pagination';
+import { Pony, PonyService } from './pony.service';
 
 describe('PonyService', () => {
   let service: PonyService;
@@ -10,8 +11,7 @@ describe('PonyService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [],
-      providers: [PonyService, provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()]
+      providers: [provideHttpClient(), provideHttpClientTesting()]
     });
 
     service = TestBed.inject(PonyService);
@@ -22,109 +22,79 @@ describe('PonyService', () => {
     httpMock.verify();
   });
 
-  it('should be created', () => {
-    expect(service).toBeTruthy();
-  });
-
   it('should retrieve first page of results - no filter', () => {
-    service.list().subscribe(page => {
-      expect(page.count).toBe(3);
-      expect(page.results).toEqual([
-        {
-          id: 1,
-          is_available: true,
-          name: 'Rainbow Runner',
-        },
-        {
-          id: 2,
-          is_available: false,
-          name: 'Super Sparkles'
-        }
-      ]);
-    });
+    const response: Page<Pony> = {
+      count: 21,
+      next: 'http://localhost:8000/v1/ponies?limit=5&offset=5',
+      previous: null,
+      results: [
+        { id: 1, is_available: true, name: 'Adorable Alfy' },
+        { id: 2, is_available: false, name: 'Brave Barbara' },
+      ],
+    };
+    let page: Page<Pony> | undefined;
+    service.list().subscribe(p => page = p);
 
     httpMock.expectOne({
       method: 'GET',
       url: 'http://localhost:8000/v1/ponies'
-    }).flush({
-      count: 3,
-      next: 'http://localhost:8000/v1/ponies?offset=2&limit=2',
-      previous: null,
-      results: [
-        {
-          id: 1,
-          is_available: true,
-          name: 'Rainbow Runner',
-        },
-        {
-          id: 2,
-          is_available: false,
-          name: 'Super Sparkles'
-        }
-      ]
-    });
+    }).flush(response);
+
+    expect(page).toEqual(response);
   });
 
   it('should retrieve next page of results', () => {
-    service.list(
-      'http://localhost:8000/v1/ponies?limit=2&offset=2'
-    ).subscribe(page => {
-      expect(page.count).toBe(3);
-      expect(page.results).toEqual([
-        {
-          id: 3,
-          is_available: true,
-          name: 'Turbo Tammy'
-        }
-      ]);
-    });
+    const response: Page<Pony> = {
+      count: 21,
+      next: 'http://localhost:8000/v1/ponies?limit=5&offset=10',
+      previous: 'http://localhost:8000/v1/ponies?limit=5',
+      results: [
+        { id: 6, is_available: true, name: 'Furious Fanny' },
+      ],
+    };
+    let page: Page<Pony> | undefined;
+    service.list('http://localhost:8000/v1/ponies?limit=5&offset=5').subscribe(p => page = p);
 
     httpMock.expectOne({
       method: 'GET',
-      url: 'http://localhost:8000/v1/ponies?limit=2&offset=2'
-    }).flush({
-      count: 3,
-      next: null,
-      previous: 'http://localhost:8000/v1/ponies?limit=2&offset=0',
-      results: [
-        {
-          id: 3,
-          is_available: true,
-          name: 'Turbo Tammy'
-        }
-      ]
-    });
+      url: 'http://localhost:8000/v1/ponies?limit=5&offset=5'
+    }).flush(response);
+
+    expect(page).toEqual(response);
   });
 
   it('should retrieve first page of results - with filter', () => {
-    service.list({
-      available: true,
-      search: 'sparkles'
-    }).subscribe(page => {
-      expect(page.count).toBe(1);
-      expect(page.results).toEqual([
-        {
-          id: 2,
-          is_available: true,
-          name: 'Super Sparkles'
-        }
-      ]);
-    });
-
-    httpMock.expectOne({
-      method: 'GET',
-      url: 'http://localhost:8000/v1/ponies?available=true&search=sparkles'
-    }).flush({
+    const response: Page<Pony> = {
       count: 1,
       next: null,
       previous: null,
       results: [
-        {
-          id: 2,
-          is_available: true,
-          name: 'Super Sparkles'
-        }
-      ]
-    });
+        { id: 1, is_available: true, name: 'Adorable Alfy' },
+      ],
+    };
+    let page: Page<Pony> | undefined;
+    service.list({
+      search: 'alf',
+      is_available: true,
+    }).subscribe(p => page = p);
+
+    httpMock.expectOne({
+      method: 'GET',
+      url: 'http://localhost:8000/v1/ponies?is_available=true&search=alf'
+    }).flush(response);
+
+    expect(page).toEqual(response);
+  });
+
+  it('should omit null filter values', () => {
+    service.list({
+      is_available: null,
+      search: 'alf',
+    }).subscribe();
+
+    httpMock.expectOne({
+      method: 'GET',
+      url: 'http://localhost:8000/v1/ponies?search=alf'
+    }).flush({ count: 0, next: null, previous: null, results: [] });
   });
 });
