@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideHttpClient } from '@angular/common/http';
 
@@ -9,8 +9,8 @@ describe('PonyListComponent', () => {
   let fixture: ComponentFixture<PonyListComponent>;
   let httpMock: HttpTestingController;
 
-  beforeEach(waitForAsync(() => {
-    TestBed.configureTestingModule({
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
       imports: [
         PonyListComponent,
       ],
@@ -19,7 +19,7 @@ describe('PonyListComponent', () => {
         provideHttpClientTesting(),
       ]
     }).compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     httpMock = TestBed.inject(HttpTestingController);
